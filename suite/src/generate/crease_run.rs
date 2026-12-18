@@ -579,7 +579,9 @@ impl Wider {
         let most = least + first - kept;
         let outside = least - kept;
         if concave {
-            let block = 4064.0;
+            // The block the room is cut from, 4 thick past its floor and walls: the room is it
+            // less the box, so it less the box's result is the room's.
+            let block = (SIDE + 4.0) * (SIDE + 4.0) * (TALL + 4.0);
             let zone = 4.0 * PI * self.reach().powi(3) / 3.0;
             (block - most, block - least, block - zone - outside)
         } else {
@@ -736,6 +738,22 @@ const FIGURES: [[(f64, f64); 3]; 2] = [
 mod tests {
     use super::*;
     use crate::swept::mesh_area;
+
+    /// A wider second round's bounds hold something, the least no more than the most and what
+    /// lies outside the zone no more than the least, in the box and in the room (the room's
+    /// block less the box's bounds swapped: its block is the room and the box together).
+    #[test]
+    fn the_wider_rounds_bounds_hold_the_result() {
+        for rr in [R * (1.0 + 1e-6), R * 1.1, R * 1.25] {
+            for concave in [false, true] {
+                let (least, most, outside) = Wider { rr }.volumes(concave);
+                assert!(
+                    0.0 < outside && outside < least && least <= most,
+                    "{concave} {rr}: {outside} {least} {most}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn the_crease_figures_are_the_rounds_own() {
